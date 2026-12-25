@@ -1,0 +1,56 @@
+name: 'MergeProof PR Gate'
+description: 'Deterministic, metadata-only pull request evidence: 0-10 score, merge verdict, step summary, and an idempotent PR comment.'
+author: 'Kasumi Lab'
+branding:
+  icon: 'shield'
+  color: 'green'
+
+inputs:
+  github-token:
+    description: 'GitHub credential used only against api.github.com for PR metadata reads and PR comment updates.'
+    required: true
+  min-score:
+    description: 'Minimum 0-10 MergeProof score required for the action to pass.'
+    required: false
+    default: '0'
+  fail-on-high-risk:
+    description: 'When true, fail the action if the verdict is HIGH_RISK_CHANGES.'
+    required: false
+    default: 'false'
+  publish-card:
+    description: 'When true, POST a sanitized metadata-only payload to MergeProof to mint a shareable card and badge.'
+    required: false
+    default: 'false'
+  comment-on-pr:
+    description: 'When true, create or update one idempotent PR comment.'
+    required: false
+    default: 'true'
+
+outputs:
+  score:
+    description: 'Deterministic MergeProof score from 0 to 10.'
+    value: ${{ steps.mergeproof.outputs.score }}
+  verdict:
+    description: 'One of MERGE_READY, NEEDS_HUMAN_REVIEW, or HIGH_RISK_CHANGES.'
+    value: ${{ steps.mergeproof.outputs.verdict }}
+  badge_url:
+    description: 'Shareable SVG badge URL when publish-card is true; empty otherwise.'
+    value: ${{ steps.mergeproof.outputs.badge_url }}
+  card_url:
+    description: 'Shareable evidence card URL when publish-card is true; empty otherwise.'
+    value: ${{ steps.mergeproof.outputs.card_url }}
+
+runs:
+  using: composite
+  steps:
+    - id: mergeproof
+      name: Run MergeProof deterministic PR gate
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        INPUT_MIN_SCORE: ${{ inputs.min-score }}
+        INPUT_FAIL_ON_HIGH_RISK: ${{ inputs.fail-on-high-risk }}
+        INPUT_PUBLISH_CARD: ${{ inputs.publish-card }}
+        INPUT_COMMENT_ON_PR: ${{ inputs.comment-on-pr }}
+        PYTHONDONTWRITEBYTECODE: '1'
+      run: python3 "${{ github.action_path }}/scripts/mergeproof_action.py"
