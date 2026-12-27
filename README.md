@@ -22,7 +22,7 @@ jobs:
   mergeproof:
     runs-on: ubuntu-latest
     steps:
-      - uses: kasumi-lab/mergeproof-action@v1
+      - uses: Sa7cez/mergeproof-action@v1
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           min-score: '8'
